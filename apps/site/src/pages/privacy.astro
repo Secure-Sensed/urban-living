@@ -1,0 +1,68 @@
+---
+import Legal from "../layouts/Legal.astro";
+---
+<Legal title="Privacy Policy" description="How Sulezeen collects, uses and protects personal data, including the photos and farm location captured when farmers are onboarded." updated="7 November 2026">
+  <p>Sulezeen helps smallholder farmers, field agents, warehouses and buyers in Nigeria record produce and turn it into verified, signed warehouse receipts. To do that we handle some personal data. This page explains what, why, who sees it, and what control you have. We aim to follow the Nigeria Data Protection Act 2023 (NDPA).</p>
+
+  <h2>1. Who we are</h2>
+  <p>"Sulezeen", "we" and "us" means the operator of the Sulezeen website, mobile app and web console. To contact us about your data, use the form at <a href="/#demo">sulezeen.zeenthecyber.online/#demo</a> and write "Privacy" in the message.</p>
+
+  <h2>2. What we collect</h2>
+  <table>
+    <thead><tr><th>Data</th><th>When</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Name, phone number, state and local government area, email (staff and business users)</td><td>You sign up, or an agent registers a farmer</td><td>To create and run the account and match produce to the right person</td></tr>
+      <tr><td>A photo of the farmer, a photo of the farm, and optionally a photo of an ID document</td><td>Only when an agent taps a capture button during onboarding</td><td>To verify identity and that the farm is real</td></tr>
+      <tr><td>GPS location of the farm</td><td>Only when an agent taps "capture location"</td><td>To verify where produce comes from</td></tr>
+      <tr><td>Produce, delivery and warehouse records, and the signed audit trail entries about them</td><td>As the service is used</td><td>To issue and verify warehouse receipts</td></tr>
+      <tr><td>Record of consent (time and version of the wording agreed to)</td><td>At onboarding</td><td>To prove the farmer agreed</td></tr>
+      <tr><td>Name, email, phone, organisation and message</td><td>You submit the demo request form</td><td>To reply to you</td></tr>
+      <tr><td>Basic technical data (IP address, device and browser type, app version)</td><td>Automatically, whenever you use the site or app</td><td>To keep the service secure and working, and to block abuse</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><p>We do <strong>not</strong> track your location in the background. The app asks for camera and location permission only when you tap a button that needs it, and you can refuse or switch it off in your phone's settings.</p></div>
+
+  <h2>3. Consent for photos and location</h2>
+  <p>Before any photo or location is taken at onboarding, the farmer is shown this statement and must agree to it:</p>
+  <p><em>"I agree that Sulezeen may take my photo, a photo of my farm and, if I choose, a photo of my ID, and record the GPS location of my farm, to verify my account and my produce. These are kept securely, shown only to authorised Sulezeen staff, and I can ask for them to be deleted."</em></p>
+  <p>You can withdraw consent at any time (see section 7). Withdrawing does not affect what we did before.</p>
+
+  <h2>4. Who can see your data</h2>
+  <ul>
+    <li><strong>Photos, ID images and exact farm location</strong> are private. They are visible only to authorised Sulezeen administrators, the field agent who captured them and, for the photos of themselves and their farm, the farmer they belong to. ID images are never shown to the farmer's app or to anyone else. Other farmers, buyers and other agents cannot see them.</li>
+    <li>Other business records (such as produce quantities and receipts) are visible to the roles that need them, such as the farmer, the warehouse operator and a buyer.</li>
+    <li>We do not sell personal data.</li>
+  </ul>
+
+  <h2>5. Where it is stored and who helps us run it</h2>
+  <p>Data is stored on servers we operate at a cloud provider (Google Cloud). We use a small number of service providers, only for the job named:</p>
+  <ul>
+    <li><strong>Cloudflare</strong>: DNS, encrypted connections and protection against bots and attacks, so it sees web traffic to our sites.</li>
+    <li><strong>Brevo</strong>: sending account emails such as sign-up confirmation and password reset.</li>
+    <li><strong>Paystack</strong>: payment processing, where payments are enabled.</li>
+    <li><strong>Google Fonts</strong>: loads the typefaces on this website, which means your browser contacts Google.</li>
+  </ul>
+  <p>Some of these providers process data outside Nigeria. Where that happens we rely on their contractual and security commitments.</p>
+
+  <h2>6. How we protect it</h2>
+  <ul>
+    <li>All connections use HTTPS. Photos and records are held in private storage, with access rules enforced in the database so one user cannot read another's private data.</li>
+    <li>Warehouse receipts and audit entries are digitally signed and chained so changes can be detected.</li>
+    <li>The Android app checks for updates from our server and verifies a digital signature before installing anything.</li>
+    <li>We limit staff access to what each job needs.</li>
+  </ul>
+  <p>No system is perfectly secure. If a breach affecting your data occurs, we will notify the regulator and you as the law requires.</p>
+
+  <h2>7. Your rights</h2>
+  <p>Subject to the law, you may ask us to: give you a copy of your data; correct it; delete it (including your photos, ID image and location); limit or object to how we use it; and move it. You can also withdraw consent, or complain to the Nigeria Data Protection Commission. To make a request, contact us as in section 1. We may need to confirm who you are first.</p>
+  <p>Deletion has one limit: signed audit-trail entries exist so that receipts can be verified and are designed not to be altered. We keep the minimum needed for that purpose, and we delete photos, ID images and location when you ask.</p>
+
+  <h2>8. How long we keep it</h2>
+  <p>We keep your account data while your account is active. Photos, ID images and farm location are kept for as long as needed to verify your account and produce, and are deleted on request. Records we must keep by law or for the audit trail are kept as long as that requires.</p>
+
+  <h2>9. Children</h2>
+  <p>The service is for adults. We do not knowingly collect data from anyone under 18.</p>
+
+  <h2>10. Changes</h2>
+  <p>If we change this policy in a way that matters, we will update the date at the top and, for registered users, tell you in the app or by email.</p>
+</Legal>

@@ -1,0 +1,25 @@
+@import "./design/motion.css";
+@import "./design/shell.css";
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.page { min-height: 100vh; padding: 20px 16px 96px; }
+.card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: 0.82rem; color: var(--text-2); }
+input, select, textarea {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+  padding: 10px 12px; font-size: 1rem; font-family: inherit;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%;
+  background: #0f5c3a; color: #ffffff; font-weight: 600; border: none; border-radius: 8px;
+  padding: 13px; font-size: 1rem;
+}
+.btn:disabled { opacity: 0.6; }
+.btn-ghost { background: transparent; color: var(--text-3); border: 1px solid var(--line); }
+.btn-link { background: none; border: none; color: var(--accent); padding: 0; font-size: 0.9rem; }
+.error { color: var(--danger); font-size: 0.88rem; margin: 8px 0; }
+.muted { color: var(--text-2); font-size: 0.88rem; }
+.status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; background: var(--line); }
+.top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.top-nav h1 { font-size: 1.15rem; margin: 0; }

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f5c3a">
+<title>Install Sulezeen</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#ffffff; --surface:#f5faf7; --border:#d3e2d8; --text:#10261b; --muted:#566b5e; --accent:#0f5c3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 40px 16px 56px; }
+  .logo { width: 84px; height: 84px; border-radius: 20px; display:block; margin: 0 0 24px; }
+  h1 { font: 600 2rem/1.15 ui-serif, Georgia, "Times New Roman", serif; margin: 0 0 8px; letter-spacing: -.01em; }
+  p.lead { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .card h2 { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-weight: 500; }
+  ol { margin: 0; padding-left: 1.2em; } li { margin: 6px 0; }
+  .btn { display:block; width:100%; text-align:center; background: var(--accent); color:#ffffff; font-weight:600; border:0; border-radius:10px; padding: 14px 16px; font-size: 1rem; cursor:pointer; text-decoration:none; margin-top: 12px; }
+  .btn:hover { background:#14754a; } .btn[hidden] { display:none; }
+  .qr { width: 168px; height: 168px; border-radius: 10px; display:block; margin: 4px 0 8px; }
+  .note { color: var(--muted); font-size: .875rem; }
+  .ok { color: #0f6b43; }
+  [data-show] { display: none; } body[data-platform="android"] [data-show~="android"], body[data-platform="ios"] [data-show~="ios"], body[data-platform="desktop"] [data-show~="desktop"] { display: block; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body data-platform="desktop">
+<main>
+  <img class="logo" src="/icon.svg" alt="Sulezeen logo" width="84" height="84">
+  <h1>Sulezeen</h1>
+  <p class="lead">The farmer and field agent app. Works offline, so deliveries can be recorded without a signal and sync later.</p>
+
+  <section class="card" data-show="android">
+    <h2>Install on Android</h2>
+    <a class="btn" href="/download/urban-living-field.apk" download>Download the app (APK, 3 MB)</a>
+    <ol style="margin-top:14px">
+      <li>Open the downloaded file. If Android asks, allow <strong>installs from this source</strong> (Chrome or Files).</li>
+      <li>Tap <strong>Install</strong>. If Play Protect warns, tap <strong>More details &rarr; Install anyway</strong>.</li>
+    </ol>
+    <p class="note" style="margin:10px 0 0">The app is not on the Play Store yet, so this warning is expected. Version 0.5.2.</p>
+    <button class="btn" id="install-btn" type="button" hidden style="background:transparent;color:var(--text);border:1px solid var(--border)">Or install the web version</button>
+    <p class="note" id="android-fallback" style="margin:12px 0 0">Prefer no download? In <strong>Chrome</strong>, tap <strong>&#8942; menu &rarr; Install app</strong>.</p>
+  </section>
+
+  <section class="card" data-show="ios">
+    <h2>Install on iPhone</h2>
+    <ol>
+      <li>Open this page in <strong>Safari</strong>.</li>
+      <li>Tap the <strong>Share</strong> button (the square with an arrow).</li>
+      <li>Choose <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+    </ol>
+  </section>
+
+  <section class="card" data-show="desktop">
+    <h2>Install on your phone</h2>
+    <p style="margin:0 0 6px">Scan this code with your phone camera:</p>
+    <img class="qr" src="/install-qr.svg" alt="QR code for m-sulezeen.zeenthecyber.online/install" width="168" height="168">
+    <p class="note" style="margin:0">Or open <strong>m-sulezeen.zeenthecyber.online/install</strong> on your phone.</p>
+  </section>
+
+  <p class="note" id="installed" hidden><span class="ok">&#10003;</span> Already installed on this device.</p>
+  <a class="btn" href="/" style="background:transparent;color:var(--text);border:1px solid var(--border)">Open in browser instead</a>
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var platform = /android/i.test(ua) ? 'android' : (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'ios' : 'desktop';
+    document.body.setAttribute('data-platform', platform);
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.getElementById('installed').hidden = false;
+    var deferred = null, btn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e; btn.hidden = false;
+      document.getElementById('android-fallback').hidden = true;
+    });
+    btn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
+    });
+    window.addEventListener('appinstalled', function () { document.getElementById('installed').hidden = false; btn.hidden = true; });
+  })();
+</script>
+</body>
+</html>

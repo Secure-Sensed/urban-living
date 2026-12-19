@@ -1,0 +1,752 @@
+---
+// Sulezeen marketing site. Static-rendered Astro, hand-rolled CSS/SVG and a tiny vanilla-JS observer:
+// no framework runtime, so it stays fast on Nigerian mobile networks. Copy makes only claims the product
+// actually supports (see the honesty note in the footer); no invented customer numbers or partner logos.
+const SUPABASE_URL = import.meta.env.PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+
+// Download facts. Keep in sync with ~/urban-living-downloads/update.json (written by the release gate).
+const APP = {
+  version: "0.5.2",
+  size: "3.0 MB",
+  minAndroid: "Android 5.1+",
+  apkUrl: "https://m-sulezeen.zeenthecyber.online/download/urban-living-field.apk",
+  installUrl: "https://m-sulezeen.zeenthecyber.online/install",
+  sha256: "1d96b11265ba4bb12d707fd9400f06e68a1e7db61c8e201527667d26226f05d7",
+  certSha256: "e3cc6ed666208b9b6ef121c0b3749c2a86195058a2b0db6204327dcd89b29f21",
+};
+
+// 24x24 stroke icons.
+const icon = {
+  sprout: "M12 21v-9M12 12c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6zM12 14c0-3 2.2-5.5 6-5.5 0 3-2.2 5.5-6 5.5z",
+  truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z",
+  warehouse: "M3 21V9l9-5 9 5v12M7 21v-7h10v7M7 17.5h10",
+  factory: "M3 21V10l6 3V10l6 3V6h3v15zM7 17h2M12 17h2M17 17h1",
+  bank: "M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18",
+  network: "M12 5a2 2 0 100-4 2 2 0 000 4zM5 20a2 2 0 100-4 2 2 0 000 4zM19 20a2 2 0 100-4 2 2 0 000 4zM12 5v6M12 11l-6 5M12 11l6 5",
+  shield: "M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z M9 12l2.2 2.2L15.5 10",
+  link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
+  doc: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  wifi: "M3 9a14 14 0 0118 0M6 12.5a9.5 9.5 0 0112 0M9 16a5 5 0 016 0M12 19.5h.01",
+  bell: "M6 17V11a6 6 0 1112 0v6l1.5 2h-15zM10 21h4",
+  refresh: "M20 7v5h-5M4 17v-5h5M6.3 9A7 7 0 0118 8.5L20 12M17.7 15A7 7 0 016 15.5L4 12",
+  chart: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6",
+  coin: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v10M9.5 9.5c0-1 1-1.7 2.5-1.7s2.5.7 2.5 1.7-1 1.5-2.5 1.8-2.5.8-2.5 1.8 1 1.7 2.5 1.7 2.5-.7 2.5-1.7",
+  lock: "M6 11V8a6 6 0 1112 0v3M5 11h14v10H5zM12 15v2.5",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
+};
+
+const solutions = [
+  { i: "sprout", who: "Farmers", line: "Deliver to a verified warehouse, hold a signed receipt, and get an advance against it. Track every step from your phone, even offline." },
+  { i: "network", who: "Aggregators", line: "Consolidate supply from many smallholders into one traceable, receipted lot and see it move through the chain." },
+  { i: "warehouse", who: "Warehouse operators", line: "Digital intake, grading and signing at the gate. Capacity, bookings and receipts in one place, not on paper." },
+  { i: "factory", who: "Factories & merchants", line: "Real-time visibility of verified inventory before you commit to offtake, with an audit trail behind every lot." },
+  { i: "bank", who: "Financial institutions", line: "Lend against signed warehouse receipts priced on verified inventory, with escrowed disbursement and a clean paper trail." },
+  { i: "truck", who: "Logistics", line: "Receive pickup and delivery jobs tied to the same verified records, so handovers are never in dispute." },
+];
+
+const pillars = [
+  { i: "chart", k: "Complete visibility", t: "Supply chain dashboard", b: "Track every deposit from farm gate to factory: grading, e-WR issuance and allocation in one ledger-backed view." },
+  { i: "coin", k: "Smart financing", t: "Receipt-backed liquidity", b: "Automated invoice factoring and escrowed advances priced against verified inventory instead of paperwork." },
+  { i: "shield", k: "Built to be audited", t: "Enterprise-grade controls", b: "Signed receipts, a hash-chained audit trail and role-based access sit underneath every transaction." },
+];
+
+const steps = [
+  { n: "01", t: "Register", b: "Self-serve, or onboarded in the field by a registered agent." },
+  { n: "02", t: "Log intent", b: "Commodity, estimated tonnage and expected harvest date." },
+  { n: "03", t: "Match", b: "Nearest accredited warehouse with capacity is matched." },
+  { n: "04", t: "Deliver", b: "Produce arrives at the warehouse gate for intake." },
+  { n: "05", t: "Grade", b: "An operator records weight, moisture and grade." },
+  { n: "06", t: "Sign e-WR", b: "The intake is cryptographically signed into an electronic receipt." },
+  { n: "07", t: "Release", b: "The signed receipt triggers an escrow advance to the farmer's wallet." },
+];
+
+const trust = [
+  { i: "doc", t: "Signed electronic warehouse receipts" },
+  { i: "link", t: "Hash-chained, tamper-evident audit trail" },
+  { i: "wifi", t: "Offline-first field app" },
+  { i: "lock", t: "Role-based access and verified updates" },
+];
+
+const security = [
+  { i: "doc", t: "Signed at the source", b: "Each intake is signed by the warehouse operator, so a receipt can be checked later without trusting a screenshot." },
+  { i: "link", t: "Tamper-evident ledger", b: "Entries are hash-chained. Any later change breaks the chain and is detectable. It is not blockchain, and we do not call it tamper-proof." },
+  { i: "lock", t: "Least-privilege access", b: "Farmers, agents, operators, buyers and financiers each see only what their role needs. Elevated roles are approved by an administrator." },
+  { i: "refresh", t: "Verified app updates", b: "The Android app only installs updates whose signature, checksum and signing certificate all verify, and never downgrades." },
+];
+
+const faqs = [
+  { q: "Who is Sulezeen for?", a: "Smallholder farmers and field agents, aggregators, warehouse operators, factories and merchants, financial institutions and logistics providers working in Nigeria's agricultural commodity chain." },
+  { q: "Is the app free?", a: "Yes. The field app is a free download for Android today. Play Store and App Store listings are coming soon; until then iPhone users can add it to the home screen from m-sulezeen.zeenthecyber.online/install." },
+  { q: "Does it work without a signal?", a: "Yes. The field app is offline-first: deliveries can be recorded without a connection and sync when the signal returns." },
+  { q: "Is real money moving through the platform?", a: "Not yet. The current build uses a simulated disbursement provider. Live payouts will be announced separately once they are enabled." },
+  { q: "Is this blockchain or AI?", a: "No. Receipts are cryptographically signed and the ledger is hash-chained to make tampering detectable. Supply forecasting is a transparent statistical model, not an AI system." },
+  { q: "How do I verify the Android download?", a: "Open Verify this download in the Get the app section. It lists the file's SHA-256 checksum and the signing certificate's fingerprint so you can compare them before installing." },
+];
+---
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f5c3a" />
+    <title>Sulezeen — Verified inventory, financed in real time</title>
+    <meta name="description" content="Sulezeen connects smallholder farmers to SEC-accredited warehouses, turning delivered produce into signed electronic warehouse receipts, with real-time visibility for buyers and financing rails for suppliers." />
+    <meta property="og:title" content="Sulezeen" />
+    <meta property="og:description" content="Verified inventory, financed in real time. Signed e-WRs for Nigeria's agricultural commodity chain." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header" id="top">
+      <div class="wrap header-inner">
+        <a href="/" class="wordmark" aria-label="Sulezeen home">
+          <img src="/icon.svg" alt="" width="30" height="30" />
+          Sulezeen
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#solutions">Solutions</a>
+          <a href="#platform">Platform</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#security">Security</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="header-actions">
+          <a href="#demo" class="link-quiet">Request a demo</a>
+          <a href="#download" class="nav-cta">Get the app</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============================= HERO ============================= -->
+      <section class="hero">
+        <div class="mesh" aria-hidden="true"></div>
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow reveal"><span class="dot"></span>Nigerian Commodity Exchange &middot; SEC-accredited warehouse network</p>
+            <h1 class="reveal">Verified inventory, <em>financed</em> in real time.</h1>
+            <p class="hero-sub reveal">
+              Sulezeen turns produce delivered to an accredited warehouse into a signed electronic
+              warehouse receipt, then puts that verified inventory to work: visibility for buyers,
+              financing for suppliers, one audit trail for everyone.
+            </p>
+            <div class="hero-actions reveal">
+              <a href={APP.apkUrl} class="btn btn-primary btn-lg" download>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+                Download for Android
+              </a>
+              <a href="#demo" class="btn btn-ghost btn-lg">Request a demo</a>
+            </div>
+            <p class="hero-meta reveal">Version {APP.version} &middot; Free &middot; Play Store and App Store coming soon</p>
+          </div>
+
+          <div class="phone-wrap reveal" aria-hidden="true">
+            <div class="glow"></div>
+            <div class="phone">
+              <div class="phone-notch"></div>
+              <div class="screen">
+                <div class="scr-head">
+                  <img src="/icon.svg" alt="" width="26" height="26" />
+                  <span>Sulezeen</span>
+                  <svg class="scr-bell" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={icon.bell} /></svg>
+                </div>
+                <p class="scr-label">Your deposit</p>
+                <div class="scr-card">
+                  <div class="scr-row"><strong>Maize &middot; 2.4 t</strong><span class="pill ok">Graded</span></div>
+                  <div class="scr-bar"><i style="width:72%"></i></div>
+                  <p class="scr-small">Warehouse intake complete. Receipt signed.</p>
+                </div>
+                <div class="scr-card scr-receipt">
+                  <div class="scr-row"><strong>Electronic receipt</strong><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f5c3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={icon.shield} /></svg></div>
+                  <p class="scr-small">Signed by the operator &middot; verifiable</p>
+                </div>
+                <div class="scr-notice"><span class="dot"></span>Advance released to your wallet</div>
+              </div>
+            </div>
+            <p class="phone-cap">Illustrative screen</p>
+          </div>
+        </div>
+
+        <div class="wrap">
+          <ul class="trust-strip reveal" aria-label="Platform foundations">
+            {trust.map((t) => (
+              <li>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon[t.i]} /></svg>
+                {t.t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========================== SOLUTIONS ========================== -->
+      <section id="solutions" class="block">
+        <div class="wrap">
+          <p class="section-kicker reveal">Solutions</p>
+          <h2 class="section-title reveal">One platform for every link in the chain</h2>
+          <div class="sol-grid">
+            {solutions.map((s) => (
+              <article class="sol reveal">
+                <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon[s.i]} /></svg></span>
+                <h3>{s.who}</h3>
+                <p>{s.line}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================ PLATFORM ============================ -->
+      <section id="platform" class="block alt">
+        <div class="wrap">
+          <p class="section-kicker reveal">Platform</p>
+          <h2 class="section-title reveal">Three systems, one verified ledger</h2>
+          <div class="pillar-grid">
+            {pillars.map((p, idx) => (
+              <article class="pillar reveal">
+                <div class="pillar-top">
+                  <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon[p.i]} /></svg></span>
+                  <span class="pillar-index">0{idx + 1}</span>
+                </div>
+                <p class="pillar-kicker">{p.k}</p>
+                <h3>{p.t}</h3>
+                <p class="pillar-body">{p.b}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================== HOW IT WORKS ========================== -->
+      <section id="how-it-works" class="block">
+        <div class="wrap">
+          <p class="section-kicker reveal">How it works</p>
+          <h2 class="section-title reveal">From farm gate to financed receipt, in seven steps</h2>
+          <ol class="timeline">
+            {steps.map((s) => (
+              <li class="tl-step reveal">
+                <span class="tl-n">{s.n}</span>
+                <h3>{s.t}</h3>
+                <p>{s.b}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <!-- ============================ SECURITY ============================ -->
+      <section id="security" class="block alt">
+        <div class="wrap">
+          <p class="section-kicker reveal">Security &amp; trust</p>
+          <h2 class="section-title reveal">Built to be checked, not just trusted</h2>
+          <div class="sec-grid">
+            {security.map((s) => (
+              <article class="sec reveal">
+                <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon[s.i]} /></svg></span>
+                <div>
+                  <h3>{s.t}</h3>
+                  <p>{s.b}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== DOWNLOAD =========================== -->
+      <section id="download" class="block download">
+        <div class="wrap download-wrap">
+          <div class="download-copy reveal">
+            <p class="section-kicker">Get the app</p>
+            <h2 class="section-title">Sulezeen, in your pocket</h2>
+            <p class="download-sub">
+              Record deliveries, track receipts and get notified the moment a deposit is graded or an
+              advance is released. Works offline, then syncs when the signal returns.
+            </p>
+            <ul class="download-points">
+              <li>Signed electronic warehouse receipts on your phone</li>
+              <li>Instant alerts for every status change</li>
+              <li>Secure in-app updates, verified before they install</li>
+            </ul>
+          </div>
+
+          <div class="download-card reveal">
+            <div class="app-head">
+              <img src="/icon.svg" alt="Sulezeen logo" width="64" height="64" />
+              <div>
+                <p class="app-name">Sulezeen</p>
+                <p class="app-meta">Version {APP.version} &middot; {APP.size} &middot; {APP.minAndroid}</p>
+              </div>
+            </div>
+
+            <a href={APP.apkUrl} class="btn btn-primary btn-full btn-lg" download>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" /></svg>
+              Download for Android (APK)
+            </a>
+            <p class="download-note">Direct download. Android may ask you to allow installs from your browser; tap <strong>Install anyway</strong> if Play Protect warns, because the app is not on the Play Store yet.</p>
+
+            <div class="store-row" role="group" aria-label="Store availability">
+              <div class="store-badge" aria-disabled="true">
+                <svg class="store-logo" viewBox="0 0 24 26" aria-hidden="true">
+                  <polygon points="1,1 13,13 1,25" fill="#32a0f0" />
+                  <polygon points="1,1 16.4,9.4 13,13" fill="#34b87a" />
+                  <polygon points="13,13 16.4,9.4 23,13 16.4,16.6" fill="#fbbc04" />
+                  <polygon points="13,13 16.4,16.6 1,25" fill="#ea4a43" />
+                </svg>
+                <span class="store-text"><small>Coming soon to</small><strong>Google Play</strong></span>
+              </div>
+              <div class="store-badge" aria-disabled="true">
+                <svg class="store-logo" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  <path d="M16.37 12.6c-.03-2.45 2-3.63 2.09-3.69-1.14-1.67-2.91-1.9-3.54-1.92-1.5-.15-2.94.89-3.7.89-.77 0-1.95-.87-3.2-.85-1.64.03-3.16.96-4.01 2.43-1.71 2.97-.44 7.36 1.23 9.77.82 1.18 1.79 2.5 3.07 2.45 1.23-.05 1.7-.8 3.19-.8 1.49 0 1.91.8 3.21.77 1.33-.02 2.17-1.2 2.98-2.39.94-1.37 1.33-2.7 1.35-2.77-.03-.01-2.58-.99-2.61-3.94zM13.93 5.4c.68-.83 1.14-1.97 1.01-3.12-.98.04-2.17.65-2.87 1.47-.63.73-1.18 1.9-1.03 3.02 1.09.08 2.2-.55 2.89-1.37z" />
+                </svg>
+                <span class="store-text"><small>Coming soon to the</small><strong>App Store</strong></span>
+              </div>
+            </div>
+
+            <div class="ios-note">
+              <strong>On iPhone?</strong> Open <a href={APP.installUrl}>m-sulezeen.zeenthecyber.online/install</a> in Safari, tap Share, then <em>Add to Home Screen</em>.
+            </div>
+
+            <details class="verify">
+              <summary>Verify this download</summary>
+              <p>Check the file matches before you install it. The SHA-256 of the APK is:</p>
+              <code>{APP.sha256}</code>
+              <p>It is signed with a certificate whose SHA-256 fingerprint is:</p>
+              <code>{APP.certSha256}</code>
+            </details>
+          </div>
+
+          <div class="download-qr reveal">
+            <img src="/install-qr.svg" alt="QR code linking to m-sulezeen.zeenthecyber.online/install" width="132" height="132" />
+            <p>On a computer? Scan with your phone to install.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== FAQ ============================== -->
+      <section id="faq" class="block alt">
+        <div class="wrap faq-wrap">
+          <div>
+            <p class="section-kicker reveal">FAQ</p>
+            <h2 class="section-title reveal">Questions, answered plainly</h2>
+          </div>
+          <div class="faq reveal">
+            {faqs.map((f) => (
+              <details>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================= DEMO ============================= -->
+      <section id="demo" class="block demo">
+        <div class="wrap demo-wrap">
+          <div class="demo-copy reveal">
+            <p class="section-kicker">Request a demo</p>
+            <h2 class="section-title">Talk to us about your warehouse, offtake or financing volume</h2>
+            <p class="demo-sub">
+              We'll walk through the supply and demand loops end to end, and how the audit
+              trail and disbursement engine plug into your existing operations.
+            </p>
+          </div>
+
+          <form id="demo-form" class="demo-form reveal" novalidate>
+            <div class="field">
+              <label for="name">Full name</label>
+              <input id="name" name="name" type="text" required autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="organisation">Organisation</label>
+              <input id="organisation" name="organisation" type="text" autocomplete="organization" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="email">Work email</label>
+                <input id="email" name="email" type="email" required autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" autocomplete="tel" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="interest">I'm interested as a&hellip;</label>
+              <select id="interest" name="interest">
+                <option value="warehouse_operator">Warehouse operator</option>
+                <option value="merchant_factory">Merchant / factory</option>
+                <option value="financial_institution">Financial institution</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="message">Anything specific you'd like covered?</label>
+              <textarea id="message" name="message" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">
+              <span class="btn-label">Request a demo</span>
+            </button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a href="/" class="wordmark"><img src="/icon.svg" alt="" width="30" height="30" />Sulezeen</a>
+            <p>Verified inventory, financed in real time. Signed electronic warehouse receipts for Nigeria's agricultural commodity chain.</p>
+          </div>
+          <nav class="footer-col" aria-label="Product">
+            <h4>Product</h4>
+            <a href="#solutions">Solutions</a>
+            <a href="#platform">Platform</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#security">Security</a>
+          </nav>
+          <nav class="footer-col" aria-label="Get started">
+            <h4>Get started</h4>
+            <a href="#download">Download the app</a>
+            <a href={APP.installUrl}>Install on iPhone</a>
+            <a href="#demo">Request a demo</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <nav class="footer-col" aria-label="Sign in">
+            <h4>Sign in</h4>
+            <a href="https://app-sulezeen.zeenthecyber.online">Web console</a>
+            <a href="https://m-sulezeen.zeenthecyber.online">Mobile web app</a>
+          </nav>
+        </div>
+        <div class="footer-base">
+          <p>&copy; 2026 Sulezeen. All rights reserved. &nbsp;&middot;&nbsp; <a href="/privacy/" class="legal-link">Privacy Policy</a> &nbsp;&middot;&nbsp; <a href="/terms/" class="legal-link">Terms of Use</a></p>
+          <p class="footer-note">
+            Supply forecasting is a transparent statistical model, not an AI system. The audit trail is
+            cryptographically signed and tamper-evident, not blockchain and not tamper-proof. No real
+            funds move in the current build.
+          </p>
+        </div>
+      </div>
+    </footer>
+
+    <style>
+      :root {
+        --bg: #ffffff;
+        --bg-alt: #f5faf7;
+        --surface: rgba(15, 92, 58, 0.04);
+        --surface-hover: rgba(15, 92, 58, 0.07);
+        --border: rgba(16, 38, 27, 0.12);
+        --border-strong: rgba(16, 38, 27, 0.22);
+        --text: #10261b;
+        --text-muted: #566b5e;
+        --accent: #0f5c3a;
+        --accent-hi: #14754a;
+        --accent-dim: rgba(15, 92, 58, 0.10);
+        --serif: "Fraunces", ui-serif, Georgia, serif;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+      body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.5; }
+      img { max-width: 100%; }
+      a { color: inherit; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+      .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--bg); padding: 8px 14px; border-radius: 6px; z-index: 50; font-weight: 600; }
+      .skip:focus { left: 8px; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+      .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 10px; box-shadow: 0 0 0 4px var(--accent-dim); }
+
+      /* ---------------------------- header ---------------------------- */
+      .site-header { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+      .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; }
+      .wordmark { display: inline-flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 600; font-size: 1.12rem; color: var(--text); text-decoration: none; letter-spacing: -0.01em; }
+      .wordmark img { border-radius: 8px; }
+      .site-nav { display: flex; gap: 30px; }
+      .site-nav a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.15s ease; }
+      .site-nav a:hover { color: var(--text); }
+      .header-actions { display: flex; align-items: center; gap: 20px; }
+      .link-quiet { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+      .link-quiet:hover { color: var(--text); }
+      .nav-cta { background: var(--accent); color: #fff; padding: 9px 18px; border-radius: 6px; font-weight: 600; font-size: 0.9rem; text-decoration: none; transition: background 0.15s ease; }
+      .nav-cta:hover { background: var(--accent-hi); }
+
+      /* ---------------------------- buttons ---------------------------- */
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 22px; border-radius: 6px; font-size: 0.95rem; font-weight: 600; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-family: var(--sans); transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease; }
+      .btn-lg { padding: 15px 26px; font-size: 1rem; }
+      .btn-primary { background: var(--accent); color: var(--bg); }
+      .btn-primary:hover { background: var(--accent-hi); transform: translateY(-1px); }
+      .btn-ghost { border-color: var(--border-strong); color: var(--text); background: transparent; }
+      .btn-ghost:hover { border-color: rgba(244, 241, 234, 0.45); background: var(--surface); }
+      .btn-full { width: 100%; }
+      .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+      /* ------------------------------ hero ------------------------------ */
+      .hero { position: relative; padding: 88px 0 56px; overflow: hidden; }
+      .mesh { position: absolute; inset: -20% -10% auto -10%; height: 90%; z-index: 0; pointer-events: none;
+        background: radial-gradient(40% 50% at 18% 30%, rgba(15, 92, 58, 0.16), transparent 70%),
+                    radial-gradient(35% 45% at 82% 20%, rgba(30, 158, 99, 0.10), transparent 70%),
+                    radial-gradient(30% 40% at 60% 85%, rgba(15, 92, 58, 0.07), transparent 70%);
+        animation: drift 18s ease-in-out infinite alternate; }
+      @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(2%, 3%, 0) scale(1.06); } }
+      .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center; }
+      .eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 22px; display: flex; align-items: center; }
+      .hero h1 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.025em; font-size: clamp(2.5rem, 5.6vw, 4.2rem); line-height: 1.05; margin: 0 0 24px; }
+      .hero h1 em { font-style: italic; color: var(--accent); }
+      .hero-sub { font-size: 1.12rem; line-height: 1.65; color: var(--text-muted); max-width: 560px; margin: 0 0 34px; }
+      .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+      .hero-meta { margin: 22px 0 0; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.03em; color: var(--text-muted); }
+
+      .phone-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+      .glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(15, 92, 58, 0.25), transparent 70%); top: 20%; filter: blur(30px); }
+      .phone { position: relative; width: 272px; height: 560px; border-radius: 40px; padding: 11px; background: linear-gradient(160deg, #2a2d35, #14161b); border: 1px solid var(--border-strong); box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(16, 38, 27, 0.16); transform: rotate(3deg); animation: float 7s ease-in-out infinite; }
+      @keyframes float { 0%, 100% { transform: rotate(3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-10px); } }
+      .phone-notch { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 76px; height: 20px; border-radius: 12px; background: #05060a; z-index: 2; }
+      .screen { height: 100%; border-radius: 30px; background: #ffffff; padding: 52px 16px 16px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+      .scr-head { display: flex; align-items: center; gap: 9px; font-family: var(--serif); font-weight: 600; font-size: 0.95rem; }
+      .scr-head img { border-radius: 7px; }
+      .scr-bell { margin-left: auto; color: var(--text-muted); }
+      .scr-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin: 8px 0 0; }
+      .scr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px; }
+      .scr-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+      .scr-small { margin: 8px 0 0; font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; }
+      .scr-bar { height: 5px; background: rgba(244, 241, 234, 0.08); border-radius: 3px; margin-top: 12px; overflow: hidden; }
+      .scr-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-hi)); border-radius: 3px; }
+      .pill { font-size: 0.66rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+      .pill.ok { background: rgba(15, 92, 58, 0.12); color: #0f6b43; }
+      .scr-notice { margin-top: auto; background: var(--accent-dim); border: 1px solid rgba(15, 92, 58, 0.35); color: var(--accent-hi); border-radius: 12px; padding: 11px 13px; font-size: 0.76rem; display: flex; align-items: center; }
+      .scr-notice .dot { margin-right: 9px; flex-shrink: 0; }
+      .phone-cap { margin: 22px 0 0; font-family: var(--mono); font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+      .trust-strip { list-style: none; margin: 72px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+      .trust-strip li { display: flex; align-items: center; gap: 12px; padding: 20px 22px; font-size: 0.86rem; color: var(--text-muted); border-right: 1px solid var(--border); line-height: 1.35; }
+      .trust-strip li:last-child { border-right: 0; }
+      .trust-strip svg { color: var(--accent); flex-shrink: 0; }
+
+      /* ----------------------------- sections ----------------------------- */
+      .block { padding: 112px 0; position: relative; border-top: 1px solid var(--border); }
+      .block.alt { background: var(--bg-alt); }
+      .section-kicker { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+      .section-title { font-family: var(--serif); font-weight: 500; letter-spacing: -0.02em; font-size: clamp(1.8rem, 3.6vw, 2.7rem); max-width: 720px; margin: 0 0 56px; line-height: 1.12; }
+      .ico { width: 44px; height: 44px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(15, 92, 58, 0.25); flex-shrink: 0; }
+
+      .sol-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .sol { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease; }
+      .sol:hover { border-color: rgba(15, 92, 58, 0.4); background: var(--surface-hover); transform: translateY(-3px); }
+      .sol h3 { font-family: var(--serif); font-weight: 500; font-size: 1.28rem; margin: 20px 0 10px; letter-spacing: -0.01em; }
+      .sol p { margin: 0; color: var(--text-muted); font-size: 0.94rem; line-height: 1.65; }
+
+      .pillar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+      .pillar { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 32px 28px; position: relative; overflow: hidden; }
+      .pillar::after { content: ""; position: absolute; inset: auto -40% -60% auto; width: 220px; height: 220px; background: radial-gradient(circle, rgba(15, 92, 58, 0.1), transparent 70%); }
+      .pillar-top { display: flex; justify-content: space-between; align-items: center; }
+      .pillar-index { font-family: var(--mono); color: var(--text-muted); font-size: 0.8rem; }
+      .pillar-kicker { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 24px 0 8px; }
+      .pillar h3 { font-family: var(--serif); font-weight: 500; font-size: 1.4rem; margin: 0 0 12px; letter-spacing: -0.01em; }
+      .pillar-body { color: var(--text-muted); line-height: 1.65; margin: 0; font-size: 0.95rem; position: relative; z-index: 1; }
+
+      .timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; position: relative; }
+      .timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; height: 1px; background: linear-gradient(90deg, var(--accent), var(--border) 70%); }
+      .tl-step { position: relative; padding: 0 14px 0 0; }
+      .tl-n { display: inline-flex; width: 38px; height: 38px; border-radius: 50%; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--accent); color: var(--accent); font-family: var(--mono); font-size: 0.8rem; position: relative; z-index: 1; }
+      .tl-step h3 { font-size: 1rem; font-weight: 600; margin: 18px 0 6px; }
+      .tl-step p { margin: 0; color: var(--text-muted); font-size: 0.84rem; line-height: 1.55; }
+
+      .sec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+      .sec { display: flex; gap: 20px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
+      .sec h3 { margin: 0 0 8px; font-size: 1.08rem; font-weight: 600; }
+      .sec p { margin: 0; color: var(--text-muted); font-size: 0.92rem; line-height: 1.65; }
+
+      /* ----------------------------- download ----------------------------- */
+      .download { background: radial-gradient(ellipse at 80% 0%, rgba(15, 92, 58, 0.08), transparent 55%); }
+      .download-wrap { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: start; }
+      .download-copy .section-title { margin-bottom: 18px; }
+      .download-sub { color: var(--text-muted); line-height: 1.65; max-width: 420px; margin: 0 0 22px; }
+      .download-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+      .download-points li { position: relative; padding-left: 26px; font-size: 0.95rem; }
+      .download-points li::before { content: ""; position: absolute; left: 0; top: 0.35em; width: 10px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+      .download-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: 0 30px 60px -30px rgba(16, 38, 27, 0.16); }
+      .app-head { display: flex; gap: 16px; align-items: center; margin-bottom: 22px; }
+      .app-head img { border-radius: 15px; flex-shrink: 0; }
+      .app-name { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; margin: 0 0 3px; }
+      .app-meta { margin: 0; font-family: var(--mono); font-size: 0.74rem; color: var(--text-muted); }
+      .download-note { color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; margin: 12px 0 20px; }
+      .store-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .store-badge { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, 0.9); cursor: not-allowed; }
+      .store-logo { width: 26px; height: 26px; flex-shrink: 0; opacity: 0.85; }
+      .store-text { display: flex; flex-direction: column; line-height: 1.15; }
+      .store-text small { font-size: 0.66rem; color: var(--accent); letter-spacing: 0.03em; }
+      .store-text strong { font-size: 1.02rem; font-weight: 600; }
+      .ios-note { margin-top: 16px; color: var(--text-muted); font-size: 0.85rem; line-height: 1.55; }
+      .ios-note a { color: var(--accent); }
+      .verify { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px; }
+      .verify summary { cursor: pointer; font-size: 0.85rem; color: var(--text-muted); }
+      .verify summary:hover { color: var(--text); }
+      .verify p { font-size: 0.8rem; color: var(--text-muted); margin: 12px 0 6px; }
+      .verify code { display: block; font-family: var(--mono); font-size: 0.7rem; word-break: break-all; background: rgba(255, 255, 255, 0.9); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+      .download-qr { display: none; }
+
+      /* -------------------------------- faq -------------------------------- */
+      .faq-wrap { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 64px; align-items: start; }
+      .faq-wrap .section-title { margin-bottom: 0; }
+      .faq details { border-bottom: 1px solid var(--border); padding: 20px 0; }
+      .faq details:first-child { border-top: 1px solid var(--border); }
+      .faq summary { cursor: pointer; font-weight: 500; font-size: 1.02rem; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .faq summary::-webkit-details-marker { display: none; }
+      .faq summary::after { content: "+"; color: var(--accent); font-size: 1.4rem; font-weight: 300; line-height: 1; transition: transform 0.2s ease; }
+      .faq details[open] summary::after { transform: rotate(45deg); }
+      .faq p { margin: 14px 0 0; color: var(--text-muted); line-height: 1.7; font-size: 0.94rem; max-width: 560px; }
+
+      /* -------------------------------- demo -------------------------------- */
+      .demo-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+      .demo-copy .section-title { margin-bottom: 16px; }
+      .demo-sub { color: var(--text-muted); line-height: 1.65; max-width: 400px; }
+      .demo-form { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 30px; display: flex; flex-direction: column; gap: 16px; }
+      .field { display: flex; flex-direction: column; gap: 6px; }
+      .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      label { font-size: 0.82rem; color: var(--text-muted); }
+      input, select, textarea { background: rgba(255, 255, 255, 0.9); border: 1px solid var(--border); border-radius: 7px; padding: 11px 13px; color: var(--text); font-family: var(--sans); font-size: 0.92rem; outline: none; transition: border-color 0.15s ease; }
+      input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+      textarea { resize: vertical; }
+      .form-status { min-height: 1.2em; font-size: 0.88rem; margin: 0; color: var(--text-muted); }
+      .form-status[data-state="ok"] { color: #0f6b43; }
+      .form-status[data-state="error"] { color: #b42318; }
+
+      /* ------------------------------- footer ------------------------------- */
+      .site-footer { --text: #f2f8f4; --text-muted: #a9c4b4; --accent: #7fd0a4; --border: rgba(255, 255, 255, 0.16); padding: 72px 0 40px; background: #0b3d2a; color: var(--text); }
+      .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; }
+      .footer-brand p { color: var(--text-muted); font-size: 0.88rem; line-height: 1.65; max-width: 320px; margin: 16px 0 0; }
+      .footer-col { display: flex; flex-direction: column; gap: 12px; }
+      .footer-col h4 { margin: 0 0 6px; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); font-weight: 500; }
+      .footer-col a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; }
+      .footer-col a:hover { color: var(--text); }
+      .footer-base { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+      .footer-base p { margin: 0; color: var(--text-muted); font-size: 0.8rem; }
+      .footer-note { max-width: 560px; line-height: 1.6; }
+      .legal-link { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+      .legal-link:hover { color: var(--text); }
+
+      /* ------------------------------- reveal ------------------------------- */
+      .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease, transform 0.7s ease; }
+      .reveal.in-view { opacity: 1; transform: translateY(0); }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .reveal { opacity: 1; transform: none; transition: none; }
+        .mesh, .phone { animation: none; }
+      }
+
+      @media (min-width: 1100px) {
+        .download-wrap { grid-template-columns: 1fr 1.05fr 160px; }
+        .download-qr { display: block; text-align: center; }
+        .download-qr img { background: #f4f1ea; padding: 8px; border-radius: 10px; }
+        .download-qr p { color: var(--text-muted); font-size: 0.78rem; line-height: 1.5; margin: 10px 0 0; }
+      }
+
+      @media (max-width: 1000px) {
+        .site-nav { display: none; }
+        .hero-grid { grid-template-columns: 1fr; gap: 56px; }
+        .phone-wrap { order: 2; }
+        .trust-strip { grid-template-columns: 1fr 1fr; }
+        .trust-strip li:nth-child(2) { border-right: 0; }
+        .trust-strip li:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+        .sol-grid, .pillar-grid { grid-template-columns: 1fr 1fr; }
+        .timeline { grid-template-columns: 1fr; gap: 26px; }
+        .timeline::before { left: 19px; right: auto; top: 0; bottom: 0; width: 1px; height: auto; background: var(--border); }
+        .tl-step { display: grid; grid-template-columns: 38px 1fr; column-gap: 18px; padding: 0; }
+        .tl-step h3 { margin: 6px 0 4px; }
+        .tl-step p { grid-column: 2; }
+        .sec-grid { grid-template-columns: 1fr; }
+        .faq-wrap, .demo-wrap, .download-wrap { grid-template-columns: 1fr; gap: 40px; }
+        .footer-grid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 640px) {
+        .header-inner { height: 64px; }
+        .link-quiet { display: none; }
+        .hero { padding: 56px 0 40px; }
+        .block { padding: 80px 0; }
+        .sol-grid, .pillar-grid, .field-row, .store-row { grid-template-columns: 1fr; }
+        .trust-strip { grid-template-columns: 1fr; }
+        .trust-strip li { border-right: 0; border-bottom: 1px solid var(--border); }
+        .trust-strip li:last-child { border-bottom: 0; }
+        .download-card, .demo-form { padding: 22px; }
+        .phone { width: 244px; height: 504px; }
+        .footer-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+
+    <script define:vars={{ SUPABASE_URL, SUPABASE_ANON_KEY }}>
+      // Scroll-reveal, no library: IntersectionObserver toggles a class.
+      const revealEls = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("in-view");
+                io.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+        );
+        revealEls.forEach((el) => io.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add("in-view"));
+      }
+
+      // Request-a-demo form -> Supabase REST insert into demo_requests.
+      const form = document.getElementById("demo-form");
+      const status = document.getElementById("form-status");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector("button[type=submit]");
+        const data = Object.fromEntries(new FormData(form).entries());
+
+        btn.disabled = true;
+        status.textContent = "Sending…";
+        status.dataset.state = "";
+
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/demo_requests`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify({
+              name: data.name,
+              organisation: data.organisation || null,
+              email: data.email,
+              phone: data.phone || null,
+              interest: data.interest || null,
+              message: data.message || null,
+            }),
+          });
+
+          if (!res.ok) throw new Error(`request failed (${res.status})`);
+
+          form.reset();
+          status.textContent = "Thanks — we'll be in touch shortly.";
+          status.dataset.state = "ok";
+        } catch (err) {
+          status.textContent = "Something went wrong sending that — please try again.";
+          status.dataset.state = "error";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

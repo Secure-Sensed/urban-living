@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.turbo/
+.env
+.env.local
+.env.production
+.env.*.local
+*.local
+.DS_Store
+apps/*/dist/
+apps/site/.astro/
+supabase/.branches/
+supabase/.temp/
